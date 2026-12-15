@@ -1,8 +1,6 @@
 """Simulasi pengisian toren air dengan katup pelampung.
 
-Jalankan dengan Python 3 dari folder proyek:
-    python simulasi.py
-
+Jalankan dengan Python 3 dari folder proyek atau di sel Google Colab.
 Program menghitung tinggi air terhadap waktu, tinggi penutupan katup, volume
 tersimpan, dan waktu pengisian. Keluaran ditulis sebagai CSV ke folder data/.
 Tidak memerlukan pustaka tambahan di luar pustaka baku Python.
@@ -12,7 +10,7 @@ import csv
 import math
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 
 # ---------------------------------------------------------------------------
 # Tetapan dan kondisi acuan (lihat Tabel 1 pada naskah)
@@ -369,4 +367,4 @@ if __name__ == "__main__":
     print(f"    Debit ukur ember 5 L         : {debit:.4f} +/- {abs_u:.4f} L/menit "
           f"({100 * rel:.3f} %)")
     ekspor()
-    print("\nEnam berkas CSV ditulis ke folder data.")
+    print(f"\nEnam berkas CSV ditulis ke folder: {ROOT / 'data'}")
