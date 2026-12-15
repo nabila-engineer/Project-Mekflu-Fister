@@ -1,0 +1,924 @@
+% =========================================================================
+%  Fister - Fisika Terapan, Teknik Instrumentasi ITS
+%  Mekanika Fluida: toren air dengan katup pelampung
+%  Kelas dokumen IEEEtran satu kolom, font Times, seperti laporan rujukan.
+%  Kompilasi:  pdflatex paper.tex   (jalankan dua kali)
+% =========================================================================
+\documentclass[10pt,journal,onecolumn,a4paper]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}          % Times untuk teks dan matematika, gaya IEEE
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\usetikzlibrary{arrows.meta}
+
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\abstractname}{Abstrak}
+\renewcommand{\IEEEkeywordsname}{Kata Kunci}
+\renewcommand{\appendixname}{Lampiran}
+\renewcommand{\refname}{Daftar Pustaka}
+\renewcommand{\arraystretch}{1.15}
+
+\definecolor{kodelatar}{RGB}{247,249,251}
+\definecolor{kodekomen}{RGB}{90,110,130}
+\definecolor{kodekunci}{RGB}{17,108,121}
+\definecolor{kodeteks}{RGB}{194,84,28}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{kodelatar},
+  commentstyle=\color{kodekomen}\itshape,
+  keywordstyle=\color{kodekunci}\bfseries,
+  stringstyle=\color{kodeteks},
+  numbers=left, numberstyle=\tiny\color{kodekomen}, numbersep=7pt,
+  breaklines=true, breakatwhitespace=false,
+  breakindent=10pt, postbreak=\mbox{\textcolor{kodekomen}{$\hookrightarrow$}\space},
+  frame=single, rulecolor=\color{kodelatar},
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  xleftmargin=13pt, framexleftmargin=11pt, aboveskip=5pt, belowskip=5pt,
+}
+
+\begin{document}
+
+\title{Pengaruh Beda Tekanan Suplai, Diameter Pelampung, dan Panjang Lengan terhadap
+Tinggi Penutupan dan Waktu Pengisian Toren Air}
+
+\author{Gracia Decha Putri$^{1}$, Nabila Zahira$^{1}$\\[3pt]
+\normalsize $^{1}$Departemen Teknik Instrumentasi, Fakultas Vokasi,
+Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia\\
+\normalsize NRP: Gracia Decha Putri 2042261127; Nabila Zahira 2042261100\\
+\normalsize Dosen pembimbing: Ahmad Radhy, S.Si., M.Si.\\
+\normalsize Fisika Terapan -- Proyek Mekanika Fluida, Desember 2026}
+
+\markboth{LAPORAN MATA KULIAH FISIKA TERAPAN --- MEKANIKA FLUIDA}{}
+
+\IEEEtitleabstractindextext{%
+\begin{abstract}
+Penelitian ini menganalisis pengisian toren air yang dikendalikan katup pelampung
+saat beda tekanan suplai, diameter pelampung, dan panjang lengan pelampung
+divariasikan secara terpisah. Model dibangun dari tiga hukum yang saling
+disambungkan: gaya apung Archimedes pada pelampung, kesetimbangan torsi pada
+lengan tuas, dan debit lubang menurut persamaan Bernoulli. Gabungannya
+menghasilkan satu persamaan diferensial tinggi air yang diselesaikan dengan
+Runge-Kutta orde empat pada Python, sekaligus memiliki penyelesaian tertutup
+sebagai pembanding. Pada kondisi acuan toren berdiameter 1,00~m dengan pelampung
+berdiameter 120~mm, lengan 200~mm, dan tekanan suplai 150~kPa, hitung manual dan
+Python sama-sama memberikan debit 32,4196~L/menit, pita penutupan 17,2313~mm, dan
+volume tersimpan 641,852~L. Galat maksimum Runge-Kutta terhadap penyelesaian
+tertutup sebesar $3{,}13 \times 10^{-8}$~m. Hasil menunjukkan katup pelampung
+menutup secara eksponensial, bukan mendadak, dengan tetapan waktu 25,0467~s.
+Kenaikan tekanan suplai dari 100 ke 250~kPa mempercepat pengisian dari 25,47
+menjadi 17,29~menit tetapi menaikkan tinggi penutupan sebesar 13,6~mm. Sensitivitas
+relatif pita penutupan terhadap tekanan, diameter pelampung, dan panjang lengan
+berturut-turut 0,790, $-2$, dan $-1$, sedangkan volume tersimpan hanya mewarisi
+2,11~persen dari perubahan itu. Dibahas pula batas asumsi dan rancangan pengukuran
+menggunakan wadah ukur, stopwatch, mistar, dan pengukur tekanan hulu.
+\end{abstract}
+\begin{IEEEkeywords}
+mekanika fluida; katup pelampung; gaya apung; persamaan Bernoulli; Runge-Kutta; Gnuplot
+\end{IEEEkeywords}}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\section{Pendahuluan}
+
+\subsection{Latar belakang}
+\IEEEPARstart{H}{ampir setiap rumah dan gedung di Indonesia} memakai toren air sebagai penampung
+antara sumber air dan titik pemakaian. Pengisiannya tidak diawasi manusia,
+melainkan diserahkan kepada sebuah katup pelampung: bola atau silinder berongga
+yang digantung pada lengan tuas dan menutup saluran masuk ketika air naik.
+Perangkat ini begitu lazim sehingga jarang dipandang sebagai persoalan fisika,
+padahal di dalamnya bekerja tiga hukum sekaligus. Gaya apung menentukan besar
+gaya yang tersedia, lengan tuas menentukan torsi yang sampai ke katup, dan beda
+tekanan menentukan debit yang masuk.
+
+Pengguna toren mengenal dua keluhan yang berulang. Pertama, toren meluber
+meskipun pelampungnya tampak bekerja. Kedua, pengisian terasa sangat lambat pada
+jam pemakaian puncak. Kedua keluhan itu berasal dari besaran yang sama, yaitu
+tekanan suplai, tetapi bekerja lewat jalur yang berbeda. Memisahkan kedua jalur
+itu sulit dilakukan pada instalasi nyata karena tekanan jaringan berubah
+sendiri sepanjang hari, sehingga simulasi terkontrol menjadi cara yang wajar
+untuk meninjau pengaruh masing-masing masukan.
+
+\subsection{Rumusan masalah dan tujuan}
+Studi ini menanyakan bagaimana beda tekanan suplai, diameter pelampung, dan
+panjang lengan pelampung memengaruhi tinggi air saat katup tertutup serta lama
+pengisian toren. Tujuannya adalah (1)~menurunkan model tinggi air dari gaya
+apung, kesetimbangan torsi, dan persamaan Bernoulli; (2)~menyelesaikan model itu
+secara numerik dengan Python untuk tiga tingkat setiap parameter;
+(3)~memeriksa keluaran program terhadap hitung manual, penyelesaian tertutup, dan
+sifat skala persamaan; serta (4)~merancang pengukuran yang dapat dipakai
+membandingkan prediksi dengan data aktual beserta ketidakpastiannya.
+
+\subsection{Batas sistem}
+Sistem dibatasi dari ruang hulu katup pelampung sampai permukaan air di dalam
+toren. Toren dianggap silinder tegak berdinding kaku dengan luas penampang
+tetap. Jaringan pipa sebelum katup, rugi tekanan pada sambungan, riak
+permukaan akibat pancaran air yang jatuh, gesekan pada engsel tuas, serta
+kemampatan udara di atas permukaan air tidak dimodelkan secara terpisah.
+Pengaruh komponen di hulu masuk lewat satu besaran saja, yaitu beda tekanan yang
+diukur di ruang hulu katup ketika air sedang mengalir. Pelampung dimodelkan
+sebagai silinder tegak berpenampang tetap sehingga volume tercelupnya sebanding
+dengan kedalaman, dan seluruh penyimpangan dari aliran ideal pada lubang katup
+ditampung oleh satu koefisien debit yang dianggap tetap.
+
+% ===========================================================================
+\section{Kajian Literatur dan Parameter}
+
+\subsection{Kajian penelitian terkait}
+Mohindru meninjau perkembangan teknologi pengukuran level dan membandingkan
+metode hidrostatik, gaya apung, ultrasonik, dan radar beserta keterbatasan
+masing-masing~\cite{mohindru2023}. Tinjauan itu menegaskan bahwa instrumen
+berbasis gaya apung menghasilkan keluaran yang sebanding dengan hasil kali rapat
+massa dan level, bukan level saja. Ramos dkk. memanfaatkan hukum Archimedes pada
+pelampung yang pergeserannya diubah menjadi regangan kisi Bragg serat optik untuk
+memperoleh pengukuran level beresolusi tinggi~\cite{ramos2025}. Keduanya
+mendukung pemilihan kedalaman tercelup pelampung sebagai besaran antara yang
+menghubungkan tinggi air dengan gaya.
+
+Zhao dkk. membahas peran geometri dan luas bukaan terhadap pengaturan aliran pada
+katup, termasuk perancangan katup yang hubungan bukaan dan debitnya dibuat
+linear~\cite{zhao2024}. Hubungan itu menjadi dasar pemodelan bukaan katup sebagai
+fraksi luas efektif pada studi ini. Kassem membandingkan teknik pengujian meter
+air rumah tangga, termasuk metode penampungan dan penimbangan yang dipakai
+sebagai pembanding bebas pada rancangan pengukuran~\cite{kassem2025}.
+Reader-Harris dkk. menunjukkan bahwa ketidakpastian koefisien debit, bukan nilai
+nominalnya, yang menentukan mutu pengukuran aliran~\cite{readerharris2021}.
+
+Tufino dkk. menunjukkan bahwa memadukan analisis data berbasis Python ke dalam
+praktikum fisika dasar memperbaiki ketelitian pengolahan sekaligus keterulangan
+hasil~\cite{tufino2024}, pendekatan yang dipakai pada seluruh pengolahan angka
+dalam naskah ini.
+
+Dibandingkan rujukan tersebut, kontribusi tugas ini adalah menyatukan gaya apung,
+kesetimbangan torsi, dan debit lubang dalam satu persamaan diferensial tunggal
+untuk perangkat rumah tangga yang sangat lazim, lalu memisahkan pengaruh tiga
+masukannya dengan data yang dapat dibuat ulang.
+
+\subsection{Variabel dan asal nilai}
+
+\begin{table}[!t]
+\centering
+\caption{Variabel, nilai acuan, dan asal parameter simulasi.}
+\label{tab:parameter}
+\small
+\begin{tabularx}{\textwidth}{llrX}
+\toprule
+\textbf{Parameter} & \textbf{Simbol} & \textbf{Acuan} & \textbf{Arti dan asal nilai} \\
+\midrule
+Beda tekanan suplai & $\Delta P$ & 150 kPa & Variabel bebas. Tekanan ruang hulu katup terhadap atmosfer. \\
+Diameter pelampung & $d_f$ & 120 mm & Variabel bebas. Pelampung dimodelkan silinder tegak. \\
+Panjang lengan pelampung & $L_f$ & 200 mm & Variabel bebas. Jarak pusat pelampung ke engsel tuas. \\
+Tinggi pelampung & $H_f$ & 100 mm & Asumsi geometri. Membatasi pita penutupan. \\
+Panjang lengan katup & $L_v$ & 40 mm & Asumsi geometri. Jarak sumbat katup ke engsel tuas. \\
+Diameter dudukan katup & $d_v$ & 8 mm & Asumsi geometri. Lubang masuk air. \\
+Diameter toren & $D_t$ & 1,00 m & Asumsi geometri. Toren silinder tegak. \\
+Tinggi sentuh pelampung & $h_1$ & 0,80 m & Asumsi pemasangan. Tinggi air saat pelampung mulai tercelup. \\
+Koefisien debit & $C_d$ & 0,62 & Asumsi simulasi. Tetap pada semua skenario. \\
+Gaya pegas sumbat & $F_p$ & 2,0 N & Asumsi simulasi. Gaya penahan selain tekanan. \\
+Massa jenis & $\rho$ & 998 kg/m$^3$ & Nilai acuan air pada 20~$^\circ$C. \\
+Tinggi air & $h$ & m & Variabel respons utama. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nilai geometri, tekanan, dan $C_d$ pada Tabel~\ref{tab:parameter} merupakan acuan
+komputasi, belum diukur pada satu toren tertentu. Dalam setiap skenario hanya
+satu variabel yang diubah, sedangkan yang lain dikunci pada nilai acuan.
+
+% ===========================================================================
+\section{Model Fisika}
+
+\subsection{Asumsi dan skema sistem}
+Diasumsikan air tidak termampat, aliran pada lubang katup tunak, kecepatan di
+ruang hulu jauh lebih kecil daripada kecepatan di lubang, dan beda elevasi antara
+titik acuan dapat diabaikan. Pelampung dianggap bergerak sangat lambat sehingga
+tuas selalu berada dalam kesetimbangan torsi kuasistatis; dengan kata lain,
+inersia pelampung dan tuas diabaikan. Gambar~\ref{fig:skema} menunjukkan batas
+model beserta lambang yang dipakai.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[scale=1.05,>=Stealth,font=\footnotesize]
+  % --- dinding toren ---
+  \draw[line width=1pt] (0,3.7) -- (0,0) -- (6,0) -- (6,3.7);
+  % --- air ---
+  \fill[blue!12] (0.05,0.05) rectangle (5.95,1.95);
+  \draw[blue!55,line width=0.9pt] (0.05,1.95) -- (5.95,1.95);
+  % --- ukuran toren ---
+  \draw[<->] (0.45,0.05) -- (0.45,1.95)
+        node[midway,fill=blue!12,inner sep=1.5pt] {$h$};
+  \draw[<->] (0.05,-0.32) -- (5.95,-0.32) node[midway,below] {$D_t$};
+  % --- pelampung ---
+  \fill[white] (1.70,1.75) rectangle (2.70,2.65);
+  \fill[blue!12] (1.70,1.75) rectangle (2.70,1.95);
+  \draw[line width=0.9pt] (1.70,1.75) rectangle (2.70,2.65);
+  \node[anchor=south east] at (2.08,2.72) {pelampung};
+  \draw[<->] (1.55,1.75) -- (1.55,1.95);
+  \node[anchor=east] at (1.47,1.85) {$s$};
+  \draw[<->] (1.70,1.55) -- (2.70,1.55) node[midway,below] {$d_f$};
+  % --- gaya apung, arah ke atas ---
+  \draw[->,line width=1pt] (3.10,1.60) -- (3.10,2.45);
+  \node[anchor=west] at (3.22,2.18) {$F_A = \rho\,g\,A_f\,s$};
+  % --- tuas ---
+  \draw[line width=1.1pt] (4.80,3.05) -- (2.20,2.65);
+  \draw[line width=1.1pt] (4.80,3.05) -- (5.45,3.17);
+  \fill (4.80,3.05) circle (2.4pt);
+  \node[anchor=north] at (4.80,2.92) {engsel};
+  % --- rantai ukuran lengan ---
+  \draw[dashed,gray] (2.20,2.65) -- (2.20,3.42);
+  \draw[dashed,gray] (4.80,3.05) -- (4.80,3.42);
+  \draw[dashed,gray] (5.45,3.17) -- (5.45,3.42);
+  \draw[<->] (2.20,3.36) -- (4.80,3.36) node[midway,above] {$L_f$};
+  \draw[<->] (4.80,3.36) -- (5.45,3.36) node[midway,above] {$L_v$};
+  % --- katup dan pipa suplai ---
+  \draw[fill=white,line width=1pt] (5.38,2.93) rectangle (5.82,3.27);
+  \draw[gray] (5.84,3.00) -- (6.26,2.78);
+  \node[anchor=west] at (6.26,2.75) {katup};
+  \draw[->,line width=1pt] (7.30,4.15) -- (5.60,4.15) -- (5.60,3.27);
+  \node[anchor=west] at (7.35,4.15) {$\Delta P,\ d_v$};
+  % --- pancaran masuk ---
+  \draw[blue!55,line width=0.8pt] (5.60,2.93) -- (5.60,2.00);
+  \node[anchor=east] at (5.50,2.45) {$Q$};
+\end{tikzpicture}
+\caption{Skema toren air dengan katup pelampung, tidak menurut skala. Kedalaman
+tercelup $s$ menentukan gaya apung, gaya apung menentukan torsi pada engsel tuas,
+dan torsi itu menentukan bukaan katup yang mengatur debit masuk $Q$. Garis biru
+mendatar menyatakan muka air.}
+\label{fig:skema}
+\end{figure}
+
+\subsection{Penurunan persamaan}
+
+\textbf{Langkah 1 --- gaya apung pada pelampung.}
+Pelampung berupa silinder tegak berluas penampang $A_f = \pi d_f^2/4$ yang
+dipasang sehingga dasarnya menyentuh air pada tinggi $h_1$. Untuk tinggi air
+$h > h_1$, kedalaman tercelupnya adalah
+\begin{equation}
+s = h - h_1, \qquad 0 \le s \le H_f .
+\label{eq:celup}
+\end{equation}
+Menurut prinsip Archimedes, gaya apung sama dengan berat fluida yang dipindahkan,
+\begin{equation}
+F_A = \rho\, g\, V_{\text{pindah}} = \rho\, g\, A_f\, s .
+\label{eq:apung}
+\end{equation}
+
+\textbf{Langkah 2 --- kesetimbangan torsi pada tuas.}
+Gaya apung bekerja pada jarak $L_f$ dari engsel, sedangkan sumbat katup berada
+pada jarak $L_v$ di sisi yang berlawanan. Torsi yang disalurkan pelampung ke
+sumbat adalah
+\begin{equation}
+\tau_A = F_A L_f = \rho\, g\, A_f\, L_f\, s .
+\label{eq:torsi}
+\end{equation}
+
+\textbf{Langkah 3 --- debit lewat dudukan katup.}
+Dengan kecepatan di ruang hulu diabaikan dan kedua titik berada pada ketinggian
+yang hampir sama, persamaan Bernoulli antara ruang hulu dan keluaran katup
+memberi
+\begin{equation}
+P_{\text{hulu}} + \tfrac{1}{2}\rho v_{\text{hulu}}^2 + \rho g z_{\text{hulu}}
+= P_{\text{atm}} + \tfrac{1}{2}\rho v_{\text{ideal}}^2 + \rho g z_{\text{keluar}},
+\qquad
+v_{\text{ideal}} = \sqrt{\frac{2\,\Delta P}{\rho}} .
+\label{eq:bernoulli}
+\end{equation}
+Bila luas dudukan $A_v = \pi d_v^2/4$ terbuka sebesar fraksi $u$, debit yang masuk
+adalah
+\begin{equation}
+Q = C_d\, u\, A_v \sqrt{\frac{2\,\Delta P}{\rho}}
+\qquad \text{sehingga} \qquad
+Q_{\max} = C_d\, A_v \sqrt{\frac{2\,\Delta P}{\rho}} .
+\label{eq:debit}
+\end{equation}
+
+\textbf{Langkah 4 --- syarat penutupan katup.}
+Sumbat katup ditahan oleh tekanan suplai yang bekerja pada luas dudukan dan oleh
+pegas kecil di dalam badan katup. Torsi yang harus dilawan pelampung karena itu
+adalah
+\begin{equation}
+\tau_{\text{tutup}} = \left( \Delta P\, A_v + F_p \right) L_v .
+\label{eq:torsitutup}
+\end{equation}
+Katup tepat tertutup ketika $\tau_A = \tau_{\text{tutup}}$. Menyamakan
+Persamaan~\eqref{eq:torsi} dan Persamaan~\eqref{eq:torsitutup} memberi kedalaman
+tercelup yang diperlukan, yang selanjutnya disebut \emph{pita penutupan}:
+\begin{equation}
+\boxed{\;
+s_c = \frac{\left( \Delta P\, A_v + F_p \right) L_v}{\rho\, g\, A_f\, L_f} \;}
+\label{eq:pita}
+\end{equation}
+
+\textbf{Langkah 5 --- fraksi bukaan katup.}
+Sumbat bergerak sebanding dengan selisih torsi, sehingga fraksi bukaan turun
+linear dari satu ke nol sepanjang pita penutupan:
+\begin{equation}
+u(h) =
+\begin{cases}
+1, & h \le h_1, \\[4pt]
+1 - \dfrac{h - h_1}{s_c}, & h_1 < h < h_1 + s_c, \\[8pt]
+0, & h \ge h_1 + s_c .
+\end{cases}
+\label{eq:bukaan}
+\end{equation}
+
+\textbf{Langkah 6 --- neraca massa pada toren.}
+Untuk toren berluas penampang tetap $A_t$ dengan pemakaian air $Q_{\text{pakai}}$,
+kekekalan massa memberi persamaan diferensial
+\begin{equation}
+A_t \frac{\mathrm{d}h}{\mathrm{d}t} = Q_{\max}\, u(h) - Q_{\text{pakai}} .
+\label{eq:ode}
+\end{equation}
+
+\textbf{Langkah 7 --- penyelesaian tertutup tanpa pemakaian.}
+Untuk $Q_{\text{pakai}} = 0$ dan tinggi awal nol, Persamaan~\eqref{eq:ode} terbagi
+menjadi dua fase. Sebelum pelampung menyentuh air, $u = 1$ sehingga tinggi naik
+linear dan fase itu berakhir pada
+\begin{equation}
+t_1 = \frac{A_t h_1}{Q_{\max}} .
+\label{eq:t1}
+\end{equation}
+Di dalam pita penutupan, $u$ linear terhadap $h$ sehingga
+Persamaan~\eqref{eq:ode} menjadi persamaan linear orde satu yang dapat
+diintegralkan langsung,
+\begin{equation}
+h(t) = h_1 + s_c \left[ 1 - \exp\!\left( -\frac{t - t_1}{\tau_c} \right) \right],
+\qquad
+\tau_c = \frac{A_t\, s_c}{Q_{\max}} .
+\label{eq:analitik}
+\end{equation}
+
+\subsection{Pemeriksaan satuan dan domain}
+Rasio $\Delta P/\rho$ berdimensi m$^2$/s$^2$ sehingga akarnya berdimensi m/s. Luas
+bukaan berdimensi m$^2$ dan $C_d$ tidak bersatuan, sehingga
+Persamaan~\eqref{eq:debit} memberi m$^3$/s. Pada Persamaan~\eqref{eq:pita},
+pembilang bersatuan N\,m dan penyebut bersatuan
+(kg/m$^3$)(m/s$^2$)(m$^2$)(m) $=$ N/m, sehingga hasil baginya bersatuan meter
+seperti yang diharapkan untuk sebuah kedalaman. Pada
+Persamaan~\eqref{eq:analitik}, $\tau_c$ bersatuan
+m$^2 \cdot$m$/($m$^3$/s$)$ $=$ s. Sebelum perhitungan, seluruh diameter dan
+panjang lengan dikonversi dari milimeter ke meter dan tekanan dari kPa ke Pa.
+
+Model berlaku untuk beda tekanan hulu positif dan untuk $s_c \le H_f$. Bila
+Persamaan~\eqref{eq:pita} menghasilkan $s_c$ melebihi tinggi pelampung, gaya apung
+maksimum tidak pernah cukup untuk menutup katup dan toren akan meluber; program
+menandai keadaan ini dengan membatasi $s_c$ pada $H_f$. Perlu dicatat bahwa
+Persamaan~\eqref{eq:analitik} mendekati $h_1 + s_c$ secara asimtot, sehingga
+secara matematis katup tidak pernah tertutup penuh dalam waktu berhingga. Karena
+itu waktu pengisian dilaporkan sebagai waktu mencapai 99~persen pita penutupan,
+\begin{equation}
+t_{99} = t_1 + \ln(100)\,\tau_c \approx t_1 + 4{,}60517\,\tau_c .
+\label{eq:t99}
+\end{equation}
+
+% ===========================================================================
+\section{Implementasi dan Verifikasi}
+
+\subsection{Alur simulasi}
+Program Python membaca kondisi acuan sebagai konstanta pada \texttt{simulasi.py},
+menghitung besaran turunan, lalu menyapu tiga nilai masing-masing parameter.
+Persamaan~\eqref{eq:ode} diselesaikan dengan Runge-Kutta orde empat pada langkah
+waktu tetap. Program menulis enam berkas CSV: tiga ringkasan skenario, satu
+kurva pengisian untuk tiga beda tekanan, satu kurva bukaan katup, dan satu berkas
+riwayat. Gnuplot membaca CSV tersebut dan menghasilkan lima grafik PNG yang
+dimasukkan ke dalam naskah LaTeX. Alur pengerjaannya adalah
+\begin{center}
+Parameter $\longrightarrow$ Python $\longrightarrow$ CSV $\longrightarrow$ Gnuplot
+$\longrightarrow$ LaTeX.
+\end{center}
+
+\subsection{Perbandingan hitung manual dan Python}
+Kondisi acuan memakai $d_v = 0{,}008$~m, $d_f = 0{,}120$~m, $L_f = 0{,}200$~m,
+$L_v = 0{,}040$~m, $\Delta P = 150\,000$~Pa, $F_p = 2{,}0$~N,
+$\rho = 998$~kg/m$^3$, dan $C_d = 0{,}62$. Langkah substitusinya adalah
+\begin{align*}
+A_v &= \frac{\pi (0{,}008)^2}{4} = 5{,}02655 \times 10^{-5}~\text{m}^2, \\
+v_{\text{ideal}} &= \sqrt{\frac{2(150\,000)}{998}} = 17{,}3379~\text{m/s}, \\
+Q_{\max} &= 0{,}62 \,(5{,}02655 \times 10^{-5})(17{,}3379)
+= 5{,}40326 \times 10^{-4}~\text{m}^3\text{/s} = 32{,}4196~\text{L/menit}, \\
+\tau_{\text{tutup}} &= \bigl[ 150\,000\,(5{,}02655 \times 10^{-5}) + 2{,}0 \bigr](0{,}040)
+= (9{,}53982)(0{,}040) = 0{,}381593~\text{N\,m}, \\
+\rho g A_f L_f &= (998)(9{,}81)(1{,}13097 \times 10^{-2})(0{,}200)
+= 22{,}1453~\text{N\,m/m}, \\
+s_c &= \frac{0{,}381593}{22{,}1453} = 1{,}72313 \times 10^{-2}~\text{m} = 17{,}2313~\text{mm}, \\
+V_{\text{tutup}} &= \frac{\pi (1{,}00)^2}{4}\,(0{,}800 + 0{,}0172313)(1000)
+= 641{,}852~\text{L}.
+\end{align*}
+
+\begin{table}[!t]
+\centering
+\caption{Verifikasi keluaran program terhadap hitung manual dan penyelesaian
+tertutup.}
+\label{tab:verifikasi}
+\small
+\begin{tabularx}{\textwidth}{Xrr}
+\toprule
+\textbf{Kasus} & \textbf{Manual} & \textbf{Python} \\
+\midrule
+Debit saat katup terbuka penuh (L/menit) & 32,4196 & 32,4196 \\
+Pita penutupan (mm) & 17,2313 & 17,2313 \\
+Tinggi penutupan (m) & 0,817231 & 0,817231 \\
+Volume tersimpan (L) & 641,852 & 641,852 \\
+Rasio debit untuk $\Delta P = 600$ kPa terhadap 150 kPa & 2,0000 & 2,0000 \\
+Rasio pita untuk $d_f = 240$ mm terhadap 120 mm & 0,2500 & 0,2500 \\
+Rasio pita untuk $L_f = 400$ mm terhadap 200 mm & 0,5000 & 0,5000 \\
+Tinggi tunak saat pemakaian setengah $Q_{\max}$ (m) & 0,808616 & 0,808616 \\
+Galat maksimum Runge-Kutta terhadap Persamaan~\eqref{eq:analitik} (m)
+  & --- & $3{,}13 \times 10^{-8}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Kedelapan baris pertama Tabel~\ref{tab:verifikasi} diperiksa otomatis oleh
+pernyataan \texttt{assert} di dalam program sehingga kekeliruan penyuntingan
+langsung menghentikan eksekusi. Tiga baris rasio menguji sifat skala
+Persamaan~\eqref{eq:debit} dan Persamaan~\eqref{eq:pita} tanpa bergantung pada
+nilai mutlaknya. Baris tinggi tunak merupakan uji yang paling bebas di antara
+semuanya: ketika air dipakai dengan laju setengah $Q_{\max}$, katup harus
+menyisakan bukaan $u = 0{,}5$, sehingga tinggi setimbang jatuh tepat di tengah
+pita penutupan, yaitu $0{,}800 + 0{,}5(0{,}0172313) = 0{,}808616$~m. Nilai itu
+diperoleh program dari integrasi numerik jangka panjang, bukan dari rumus
+penutupan, sehingga kesepakatannya memeriksa Persamaan~\eqref{eq:bukaan} dan
+Persamaan~\eqref{eq:ode} sekaligus.
+
+Galat Runge-Kutta sebesar $3{,}13 \times 10^{-8}$~m setara dengan 31~nanometer
+pada tinggi kolom 0,82~m. Besaran itu adalah galat numerik semata. Galat
+pemodelan, yaitu selisih antara model dan toren nyata, sama sekali tidak diuji
+oleh angka tersebut dan hanya dapat dinilai lewat percobaan pada
+Bagian~\ref{sec:ukur}.
+
+% ===========================================================================
+\section{Hasil dan Pembahasan}
+
+\subsection{Perilaku penutupan katup}
+Gambar~\ref{fig:bukaan} memperlihatkan fraksi bukaan katup sebagai fungsi tinggi
+air pada kondisi acuan. Katup terbuka penuh sampai tinggi 0,800~m, lalu menutup
+linear sepanjang pita 17,2~mm, dan tertutup penuh pada 0,817231~m. Pita yang
+hanya 17~mm pada toren setinggi lebih dari 0,8~m inilah yang membuat katup
+pelampung terasa bekerja seperti sakelar hidup-mati, padahal secara fisis ia
+adalah pengendali proporsional dengan rentang kerja yang sangat sempit.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\textwidth]{grafik/bukaan_katup.png}
+\caption{Fraksi bukaan katup terhadap tinggi air pada kondisi acuan. Pita
+penutupan selebar 17,2313~mm bertindak sebagai rentang proporsional katup.}
+\label{fig:bukaan}
+\end{figure}
+
+Gambar~\ref{fig:pengisian} menunjukkan akibatnya pada kurva pengisian. Tinggi air
+naik linear selama katup terbuka penuh, lalu membelok dan mendekati tinggi
+penutupan secara eksponensial dengan tetapan waktu 25,0467~s pada kondisi acuan.
+Belokan itu bukan cacat numerik melainkan ramalan langsung
+Persamaan~\eqref{eq:analitik}: ketika katup hampir tertutup, debit masuk
+mengecil sebanding dengan sisa pita sehingga tinggi air mendekati nilai akhirnya
+tanpa pernah benar-benar mencapainya.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\textwidth]{grafik/pengisian_waktu.png}
+\caption{Tinggi air terhadap waktu untuk tiga beda tekanan suplai. Diameter
+pelampung dan panjang lengan dijaga tetap.}
+\label{fig:pengisian}
+\end{figure}
+
+\subsection{Hasil tiga skenario}
+
+\begin{table}[!t]
+\centering
+\caption{Ringkasan hasil numerik. Setiap baris mengubah satu parameter sementara
+yang lain dikunci pada nilai acuan.}
+\label{tab:hasil}
+\small
+\begin{tabularx}{\textwidth}{Xrrr}
+\toprule
+\textbf{Parameter yang diubah} & \textbf{Tingkat 1} & \textbf{Tingkat 2} & \textbf{Tingkat 3} \\
+\midrule
+Beda tekanan suplai (kPa) & 100 & 150 & 250 \\
+\quad Debit katup terbuka penuh (L/menit) & 26,4705 & 32,4196 & 41,8536 \\
+\quad Pita penutupan (mm) & 12,6917 & 17,2313 & 26,3105 \\
+\quad Volume tersimpan (L) & 638,287 & 641,852 & 648,983 \\
+\quad Waktu 99 persen (menit) & 25,4707 & 21,3032 & 17,2860 \\
+\midrule
+Diameter pelampung (mm) & 100 & 120 & 150 \\
+\quad Pita penutupan (mm) & 24,8131 & 17,2313 & 11,0280 \\
+\quad Volume tersimpan (L) & 647,807 & 641,852 & 636,980 \\
+\quad Waktu 99 persen (menit) & 22,1491 & 21,3032 & 20,6111 \\
+\midrule
+Panjang lengan pelampung (mm) & 150 & 200 & 250 \\
+\quad Pita penutupan (mm) & 22,9751 & 17,2313 & 13,7851 \\
+\quad Volume tersimpan (L) & 646,363 & 641,852 & 639,145 \\
+\quad Waktu 99 persen (menit) & 21,9440 & 21,3032 & 20,9187 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Kenaikan beda tekanan dari 100 ke 250~kPa memperpendek waktu pengisian dari 25,47
+menjadi 17,29~menit, yaitu berkurang 32,1~persen. Pada saat yang sama tinggi
+penutupan justru naik dari 0,812692 menjadi 0,826311~m, bertambah 13,6~mm.
+Gambar~\ref{fig:tekanan} menyajikan kedua kecenderungan yang berlawanan itu pada
+satu bidang. Penjelasannya terletak pada Persamaan~\eqref{eq:torsitutup}: tekanan
+yang lebih tinggi menekan sumbat katup lebih kuat, sehingga pelampung harus
+tercelup lebih dalam sebelum torsinya cukup untuk menutup. Inilah sebab fisis
+mengapa toren yang semula aman dapat mulai meluber setelah pompa pendorong
+dipasang, meskipun tidak ada satu pun komponen yang rusak.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\textwidth]{grafik/tekanan_waktu_volume.png}
+\caption{Waktu pengisian dan volume tersimpan terhadap beda tekanan suplai.
+Tekanan yang lebih tinggi mempercepat pengisian tetapi menaikkan tinggi
+penutupan.}
+\label{fig:tekanan}
+\end{figure}
+
+Pada skenario geometri, arah pengaruhnya berlawanan dengan tekanan.
+Gambar~\ref{fig:diameter} menunjukkan bahwa
+memperbesar pelampung atau memanjangkan lengan sama-sama menurunkan volume
+tersimpan, karena keduanya memperbesar torsi yang dihasilkan tiap milimeter
+celupan. Memperbesar diameter pelampung dari 100 ke 150~mm mempersempit pita dari
+24,8131 menjadi 11,0280~mm, yaitu tinggal 44,4~persen, tepat sesuai rasio
+$(100/150)^2 = 0{,}4444$. Memanjangkan lengan dari 150 ke 250~mm mempersempit pita
+menjadi 60,0~persen, sesuai rasio $150/250 = 0{,}6$.
+
+\begin{figure}[!t]
+\centering
+\begin{minipage}{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{grafik/volume_diameter.png}
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{grafik/volume_lengan.png}
+\end{minipage}
+\caption{Volume tersimpan terhadap diameter pelampung (kiri) dan panjang lengan
+pelampung (kanan). Keduanya bekerja lewat jalur yang sama, yaitu memperbesar
+torsi per satuan kedalaman celup.}
+\label{fig:diameter}
+\end{figure}
+
+\subsection{Analisis sensitivitas}
+Dari Persamaan~\eqref{eq:pita} dan Persamaan~\eqref{eq:debit}, sensitivitas
+relatif $S_x = \partial \ln y / \partial \ln x$ dapat dihitung langsung. Untuk
+debit saat katup terbuka penuh,
+\begin{equation}
+S_{\Delta P}(Q_{\max}) = \tfrac{1}{2}, \qquad
+S_{d_v}(Q_{\max}) = 2, \qquad
+S_{C_d}(Q_{\max}) = 1 .
+\label{eq:sensQ}
+\end{equation}
+Untuk pita penutupan, suku $F_p$ pada Persamaan~\eqref{eq:torsitutup} membuat
+pangkat tekanan tidak bulat:
+\begin{equation}
+S_{\Delta P}(s_c) = \frac{\Delta P\, A_v}{\Delta P\, A_v + F_p}
+= \frac{7{,}53982}{9{,}53982} = 0{,}790, \qquad
+S_{d_f}(s_c) = -2, \qquad
+S_{L_f}(s_c) = -1 .
+\label{eq:senss}
+\end{equation}
+Pangkat 0,790 itu bukan tetapan: pada tekanan yang jauh lebih tinggi, suku pegas
+menjadi tidak berarti dan pangkatnya mendekati satu, sedangkan pada tekanan
+rendah ia mendekati nol. Di antara ketiga masukan yang diuji, diameter pelampung
+memberi pengaruh relatif terbesar terhadap pita penutupan.
+
+Satu hal penting muncul ketika sensitivitas itu disalurkan ke volume tersimpan.
+Karena $V = A_t (h_1 + s_c)$ dengan $s_c \ll h_1$,
+\begin{equation}
+S_{s_c}(V) = \frac{s_c}{h_1 + s_c} = \frac{0{,}0172313}{0{,}8172313} = 0{,}0211 .
+\label{eq:redam}
+\end{equation}
+Perubahan 10~persen pada pita penutupan karena itu hanya mengubah volume
+tersimpan sekitar 0,21~persen. Tabel berikut merangkum akibat kenaikan
+10~persen pada tiap masukan secara terpisah.
+
+\begin{table}[!t]
+\centering
+\caption{Akibat kenaikan 10 persen pada tiap masukan, dihitung secara terpisah.}
+\label{tab:sensitivitas}
+\small
+\begin{tabularx}{\textwidth}{Xrrr}
+\toprule
+\textbf{Masukan dinaikkan 10 persen} & \textbf{$\Delta Q_{\max}$} &
+\textbf{$\Delta s_c$} & \textbf{$\Delta V$} \\
+\midrule
+Beda tekanan suplai $\Delta P$ & $+4{,}88$ \% & $+7{,}90$ \% & $+0{,}167$ \% \\
+Diameter pelampung $d_f$ & 0 \% & $-17{,}36$ \% & $-0{,}366$ \% \\
+Panjang lengan pelampung $L_f$ & 0 \% & $-9{,}09$ \% & $-0{,}192$ \% \\
+Diameter dudukan katup $d_v$ & $+21{,}0$ \% & $+16{,}60$ \% & $+0{,}350$ \% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Pembacaan praktisnya jelas. Bila yang dipersoalkan adalah berapa banyak air yang
+tersimpan, perancang hampir tidak perlu cemas terhadap ketepatan pelampung:
+volume tersimpan sangat tahan terhadap perubahan geometri karena diredam faktor
+0,0211. Bila yang dipersoalkan adalah apakah toren meluber, perhatian justru
+harus dipusatkan pada pita penutupan, karena jarak sisa antara tinggi penutupan
+dan bibir toren biasanya hanya beberapa sentimeter. Pada kondisi acuan, menaikkan
+tekanan suplai dari 150 ke 250~kPa saja sudah memakan 9,1~mm dari jarak aman itu.
+
+\subsection{Batas model}
+Tiga batas perlu dinyatakan terbuka. Pertama, $C_d$ diperlakukan tetap, padahal
+pada bukaan katup yang sangat kecil aliran menjadi dominan kental dan $C_d$ turun;
+akibatnya ekor kurva pengisian pada Gambar~\ref{fig:pengisian} kemungkinan lebih
+landai daripada ramalan model. Kedua, hubungan linear antara torsi dan bukaan
+pada Persamaan~\eqref{eq:bukaan} merupakan penyederhanaan; katup nyata memiliki
+diafragma dan pilot yang membuat hubungannya melengkung. Ketiga, inersia
+pelampung diabaikan, sehingga model tidak dapat meramalkan gejala denyut
+(\emph{valve chatter}) yang kadang terdengar pada katup pelampung bertekanan
+tinggi. Ketiga batas itu baru dapat diuji dengan data pengukuran.
+
+% ===========================================================================
+\section{Rancangan Pengukuran dan Ketidakpastian}
+\label{sec:ukur}
+
+\subsection{Instrumen dan prosedur}
+Rantai pengukuran yang diusulkan memakai alat yang tersedia di laboratorium
+pendidikan maupun di rumah: wadah ukur berkapasitas 5~L dengan pembagian skala
+0,05~L, stopwatch dengan resolusi 0,1~s, mistar baja dengan nilai skala terkecil
+1~mm, jangka sorong untuk diameter pelampung dan dudukan katup, serta pengukur
+tekanan relatif yang dipasang di hulu katup. Percobaan dapat dilakukan pada ember
+atau tangki kecil yang dipasangi katup pelampung mini sehingga toren rumah tidak
+perlu dibongkar.
+
+Prosedur yang diusulkan adalah sebagai berikut.
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item Lepas lengan pelampung, buka katup penuh, lalu catat tekanan hulu ketika
+      air sedang mengalir. Tampung keluaran selama waktu terukur dan hitung
+      $Q_{\max} = 60 V / t$ dalam L/menit. Ulangi sekurang-kurangnya tiga kali.
+\item Ukur $d_v$, $d_f$, $L_f$, dan $L_v$ dengan jangka sorong dan mistar.
+      Catat pula tinggi pemasangan lengan terhadap dasar tangki, yang menentukan
+      $h_1$.
+\item Pasang kembali lengan pelampung. Isi tangki dari keadaan kosong sambil
+      merekam tinggi air setiap 10~s dengan mistar yang ditempel pada dinding,
+      atau dengan merekam video dan membaca ulang bingkainya.
+\item Catat tinggi air saat aliran benar-benar berhenti. Nilai inilah pembanding
+      langsung untuk $h_1 + s_c$ hasil model.
+\item Sebagai pembanding bebas untuk $s_c$, tekan pelampung perlahan ke bawah
+      dengan tangan pada tangki yang sudah penuh sampai katup tepat membuka, lalu
+      ukur kedalaman celupnya.
+\item Ulangi seluruh rangkaian pada sekurang-kurangnya dua tekanan suplai yang
+      berbeda, misalnya dengan mengatur keran sumber.
+\end{enumerate}
+
+Pola yang dipakai adalah \emph{satu besaran, dua metode bebas}: $Q_{\max}$
+diperoleh dari penampungan gravimetri sekaligus dari Persamaan~\eqref{eq:debit},
+sedangkan $s_c$ diperoleh dari tinggi berhenti sekaligus dari penekanan manual
+pelampung. Kesepakatan kedua metode dinilai dengan bilangan
+$E_n = |x_1 - x_2| / \sqrt{u_1^2 + u_2^2}$; hasil dianggap sepakat bila
+$E_n \le 1$~\cite{jcgm2008}.
+
+\subsection{Anggaran ketidakpastian}
+Untuk pengukuran volume dan waktu yang dianggap bebas, ketidakpastian baku
+relatif debit diperkirakan dengan
+\begin{equation}
+\frac{u_Q}{Q} \simeq \sqrt{ \left( \frac{u_V}{V} \right)^2
++ \left( \frac{u_t}{t} \right)^2 } .
+\label{eq:uq}
+\end{equation}
+Sebagai ilustrasi, gunakan $V = 5{,}00$~L yang tertampung dalam $t = 9{,}254$~s.
+Dengan galat pembulatan dianggap persegi panjang, $u_V = 0{,}05/\sqrt{12}$~L dan
+$u_t = 0{,}1/\sqrt{12}$~s, sehingga $Q = 32{,}4184$~L/menit dan
+$u_Q = 0{,}1378$~L/menit atau 0,425~persen dari resolusi saja.
+
+Untuk volume tersimpan, model $V = \frac{\pi}{4} D_t^2 (h_1 + s_c)$ disusun
+anggarannya pada Tabel~\ref{tab:anggaran}. Ketidakpastian masukan diperkirakan
+dari resolusi alat yang diusulkan pada Subbab~6.1, bukan dari pengukuran yang
+sudah dilakukan. Ketidakpastian pita penutupan dihitung berjenjang: gaya penahan
+katup $W = \Delta P A_v + F_p$ menyumbang 3,538~persen bila tekanan diukur
+dengan manometer sederhana (2~persen), diameter dudukan dengan jangka sorong
+(1,5~persen, berpangkat dua), dan gaya pegas hanya diperkirakan
+(10~persen); setelah digabung dengan lengan katup, diameter
+pelampung, dan lengan pelampung, diperoleh $u(s_c)/s_c = 3{,}843$~persen atau
+0,6621~mm.
+
+\begin{table}[!t]
+\centering
+\caption{Anggaran ketidakpastian volume tersimpan pada kondisi acuan.}
+\label{tab:anggaran}
+\small
+\begin{tabularx}{\textwidth}{Xrrrr}
+\toprule
+\textbf{Besaran} & \textbf{Pangkat} & \textbf{$u$ relatif} &
+\textbf{Tersalur} & \textbf{Sumbangan varians} \\
+\midrule
+Diameter toren $D_t$ & 2 & 0,200 \% & 0,400 \% & 70,7 \% \\
+Tinggi penutupan $h_1 + s_c$ & 1 & 0,258 \% & 0,258 \% & 29,3 \% \\
+\midrule
+\textbf{Gabungan} & --- & --- & \textbf{0,476 \%} & \textbf{100 \%} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hasil akhirnya $V = (641{,}9 \pm 3{,}1)$~L. Dua hal layak dicatat. Pertama,
+diameter toren menyumbang lebih dari dua pertiga varians meskipun diukur paling
+teliti, karena ia masuk berpangkat dua; mengukur ulang diameter dengan pita baja
+terkalibrasi karena itu lebih berdampak daripada memperbaiki pengukuran tekanan.
+Kedua, di dalam ketidakpastian tinggi penutupan sebesar 2,107~mm, sumbangan
+terbesar justru datang dari ketidakpastian posisi pemasangan lengan (2~mm), bukan
+dari pita penutupan (0,662~mm). Memperbaiki model katup tanpa memperbaiki cara
+memasang lengan karena itu tidak akan memperbaiki ramalan volume.
+
+% ===========================================================================
+\section{Kesimpulan}
+Pada asumsi model, pita penutupan katup pelampung sebanding dengan gaya penahan
+sumbat dan lengan katup, serta berbanding terbalik dengan kuadrat diameter
+pelampung dan panjang lengannya. Kondisi acuan memberikan debit 32,4196~L/menit,
+pita penutupan 17,2313~mm, tinggi penutupan 0,817231~m, dan volume tersimpan
+641,852~L; ketiganya cocok dengan hitung manual, dan integrasi Runge-Kutta
+menyimpang hanya $3{,}13 \times 10^{-8}$~m dari penyelesaian tertutup.
+
+Temuan yang paling berarti bagi pemakaian sehari-hari adalah adanya dua pengaruh
+tekanan suplai yang berlawanan arah. Menaikkan tekanan dari 100 ke 250~kPa
+mempercepat pengisian 32,1~persen, tetapi sekaligus menaikkan tinggi penutupan
+13,6~mm sehingga jarak aman terhadap bibir toren berkurang. Sementara itu volume
+tersimpan sangat tahan terhadap perubahan geometri pelampung, karena perubahan
+pita penutupan hanya diwariskan sebesar faktor 0,0211 ke volume.
+
+Pengembangan berikutnya dapat membandingkan kurva pengisian hasil model dengan
+rekaman tinggi air terhadap waktu pada tangki uji, memperkirakan $C_d$ efektif
+katup yang diuji, dan memeriksa apakah anggapan hubungan linear antara torsi dan
+bukaan masih memadai pada bukaan yang sangat kecil.
+
+% ===========================================================================
+\appendices
+
+\section{Kode Simulasi Python}
+Jalankan \texttt{python simulasi.py} dari folder proyek untuk menghasilkan enam
+berkas CSV beserta seluruh angka verifikasi, lalu jalankan
+\texttt{gnuplot grafik.gp} dari folder yang sama. Berkas PNG disertakan agar
+naskah dapat dikompilasi tanpa membuat ulang grafik. Cuplikan di bawah memuat
+inti model; berkas lengkapnya ada dalam paket proyek.
+
+\begin{lstlisting}[language=Python]
+G, RHO = 9.81, 998.0
+
+def luas(diameter_m):
+    return math.pi * diameter_m ** 2 / 4.0
+
+def debit_maksimum(tekanan_kpa, diameter_dudukan_mm=8.0, koefisien_debit=0.62):
+    luas_dudukan = luas(diameter_dudukan_mm / 1000.0)
+    kecepatan_ideal = math.sqrt(2.0 * tekanan_kpa * 1000.0 / RHO)
+    return koefisien_debit * luas_dudukan * kecepatan_ideal
+
+def torsi_penutupan(tekanan_kpa, diameter_dudukan_mm=8.0,
+                    lengan_katup_mm=40.0, gaya_pegas_n=2.0):
+    gaya_dudukan = tekanan_kpa * 1000.0 * luas(diameter_dudukan_mm / 1000.0)
+    return (gaya_dudukan + gaya_pegas_n) * (lengan_katup_mm / 1000.0)
+
+def pita_penutupan(tekanan_kpa=150.0, diameter_pelampung_mm=120.0,
+                   lengan_pelampung_mm=200.0, tinggi_pelampung_mm=100.0):
+    luas_pelampung = luas(diameter_pelampung_mm / 1000.0)
+    lengan_m = lengan_pelampung_mm / 1000.0
+    kepekaan_torsi = RHO * G * luas_pelampung * lengan_m
+    return min(torsi_penutupan(tekanan_kpa) / kepekaan_torsi,
+               tinggi_pelampung_mm / 1000.0)
+
+def bukaan_katup(tinggi_m, pita_m, tinggi_sentuh_m=0.80):
+    celup = tinggi_m - tinggi_sentuh_m
+    if celup <= 0.0:
+        return 1.0
+    if celup >= pita_m:
+        return 0.0
+    return 1.0 - celup / pita_m
+
+def laju_tinggi(tinggi_m, q_maks, pita_m, luas_toren, pemakaian_m3s=0.0):
+    return (q_maks * bukaan_katup(tinggi_m, pita_m) - pemakaian_m3s) / luas_toren
+
+def integrasi_rk4(q_maks, pita_m, luas_toren, t_akhir, dt,
+                  pemakaian_m3s=0.0, tinggi_awal=0.0):
+    tinggi, hasil = tinggi_awal, [(0.0, tinggi_awal)]
+    for i in range(int(round(t_akhir / dt))):
+        k1 = laju_tinggi(tinggi, q_maks, pita_m, luas_toren, pemakaian_m3s)
+        k2 = laju_tinggi(tinggi + 0.5*dt*k1, q_maks, pita_m, luas_toren, pemakaian_m3s)
+        k3 = laju_tinggi(tinggi + 0.5*dt*k2, q_maks, pita_m, luas_toren, pemakaian_m3s)
+        k4 = laju_tinggi(tinggi + dt*k3, q_maks, pita_m, luas_toren, pemakaian_m3s)
+        tinggi += dt / 6.0 * (k1 + 2.0*k2 + 2.0*k3 + k4)
+        hasil.append(((i + 1) * dt, tinggi))
+    return hasil
+
+def tinggi_analitik(waktu_s, q_maks, pita_m, luas_toren, tinggi_sentuh_m=0.80):
+    t_satu = luas_toren * tinggi_sentuh_m / q_maks
+    if waktu_s <= t_satu:
+        return q_maks * waktu_s / luas_toren
+    tau = luas_toren * pita_m / q_maks
+    return tinggi_sentuh_m + pita_m * (1.0 - math.exp(-(waktu_s - t_satu) / tau))
+\end{lstlisting}
+
+Lima uji konsistensi dijalankan setiap kali program dieksekusi.
+
+\begin{lstlisting}[language=Python]
+assert math.isclose(ringkasan()["q_maks_lpm"], 32.4196, abs_tol=1e-3)
+assert math.isclose(debit_maksimum(600.0), 2 * debit_maksimum(150.0))
+assert math.isclose(pita_penutupan(diameter_pelampung_mm=240.0),
+                    pita_penutupan(diameter_pelampung_mm=120.0) / 4.0)
+assert math.isclose(pita_penutupan(lengan_pelampung_mm=400.0),
+                    pita_penutupan(lengan_pelampung_mm=200.0) / 2.0)
+galat = max(abs(h - tinggi_analitik(t, q_maks, pita, luas_toren))
+            for t, h in integrasi_rk4(q_maks, pita, luas_toren, 1600.0, 0.5))
+assert galat < 1e-6
+\end{lstlisting}
+
+\section{Skrip Visualisasi Gnuplot}
+
+\begin{lstlisting}[language=Gnuplot]
+set terminal pngcairo size 1100,640 enhanced font 'DejaVu Sans,17'
+set datafile separator ','
+set datafile columnheaders
+set grid back lc rgb '#cfd8e3'
+set border 3
+set tics nomirror
+set style line 1 lc rgb '#116c79' lw 3 pt 7 ps 1.25
+set style line 2 lc rgb '#c2541c' lw 3 pt 9 ps 1.35
+set style line 3 lc rgb '#3c5a8a' lw 3 pt 5 ps 1.15
+
+set output 'grafik/pengisian_waktu.png'
+set key right bottom
+set xlabel 'Waktu (menit)'
+set ylabel 'Tinggi air dalam toren (m)'
+set xrange [0:30]
+set yrange [0:0.92]
+plot 'data/kurva_pengisian.csv' using 1:2 with lines ls 3 title '100 kPa', \
+     '' using 1:3 with lines ls 1 title '150 kPa', \
+     '' using 1:4 with lines ls 2 title '250 kPa'
+
+set output 'grafik/volume_diameter.png'
+unset key
+set xlabel 'Diameter pelampung (mm)'
+set ylabel 'Volume tersimpan (L)'
+set xrange [90:160]
+set yrange [630:654]
+set xtics (100,120,150)
+plot 'data/diameter_pelampung_mm.csv' using 1:5 with linespoints ls 1
+unset output
+\end{lstlisting}
+
+% ===========================================================================
+\section*{Ketersediaan Data}
+Kode Python, skrip Gnuplot, enam berkas CSV
+hasil simulasi, dan lima grafik PNG tersedia dalam paket proyek LaTeX.
+
+\section*{Kontribusi Penulis}
+Gracia Decha Putri menyusun rancangan pengukuran, penurunan
+persamaan, dan pembahasan. Nabila Zahira menyusun pembahasan dan penyuntingan
+naskah. Bagian selebihnya dikerjakan bersama-sama.
+
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+
+\bibitem{mohindru2023}
+P. Mohindru, Development of liquid level measurement technology: A review,
+\emph{Flow Measurement and Instrumentation}, vol.~89, art. no.~102295, 2023.
+\url{https://doi.org/10.1016/j.flowmeasinst.2022.102295}
+
+\bibitem{ramos2025}
+C. C. Ramos, J. Preizal, X. Hu, dkk., High resolution liquid level sensor based on
+Archimedes' law of buoyancy using polymer optical fiber Bragg gratings,
+\emph{Measurement}, vol.~252, art. no.~117368, 2025.
+\url{https://doi.org/10.1016/j.measurement.2025.117368}
+
+\bibitem{zhao2024}
+Z. Zhao, Y. Liu, X. Gao, dan S. Tong, Design of a high-precision linear
+regulating ball valve, \emph{Flow Measurement and Instrumentation}, 2024.
+\url{https://doi.org/10.1016/j.flowmeasinst.2024.102708}
+
+\bibitem{kassem2025}
+F. A.-M. Kassem, Influence of test methods accuracy on conformity assessment of
+domestic water flow meters, \emph{Flow Measurement and Instrumentation}, 2025.
+\url{https://doi.org/10.1016/j.flowmeasinst.2025.103020}
+
+\bibitem{readerharris2021}
+M. Reader-Harris, C. Forsyth, dan T. Boussouara, The calculation of the
+uncertainty of the orifice-plate discharge coefficient, \emph{Flow Measurement and
+Instrumentation}, vol.~82, art. no.~102043, 2021.
+\url{https://doi.org/10.1016/j.flowmeasinst.2021.102043}
+
+\bibitem{tufino2024}
+E. Tufino, S. Oss, dan M. Alemani, Integrating Python data analysis in an
+existing introductory laboratory course, \emph{European Journal of Physics},
+vol.~45, no.~4, art. no.~045707, 2024.
+\url{https://doi.org/10.1088/1361-6404/ad4fcc}
+
+\bibitem{jcgm2008}
+Joint Committee for Guides in Metrology, \emph{JCGM 100:2008 --- Evaluation of
+measurement data: Guide to the expression of uncertainty in measurement (GUM)}.
+S\`evres, France: BIPM, 2008.
+
+\end{thebibliography}
+
+\end{document}
